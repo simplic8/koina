@@ -209,11 +209,12 @@ export function Hack2026Sheet() {
   };
 
   // ---- lightbox ----
-  const [shot, setShot] = useState<"before" | "after" | null>(null);
+  type Shot = "before" | "after" | "platforms";
+  const [shot, setShot] = useState<Shot | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
-  const openShot = (which: "before" | "after", el: HTMLElement) => {
+  const openShot = (which: Shot, el: HTMLElement) => {
     lastFocus.current = el;
     setShot(which);
   };
@@ -242,10 +243,21 @@ export function Hack2026Sheet() {
   const shotSrc =
     shot === "before"
       ? "/vibe-code/hack2026-before.jpg"
-      : "/vibe-code/hack2026-after.jpg";
-  const shotAlt = shot === "before" ? t("hack.ba.beforeAlt") : t("hack.ba.afterAlt");
+      : shot === "after"
+        ? "/vibe-code/hack2026-after.jpg"
+        : "/vibe-code/hack2026-platforms.png";
+  const shotAlt =
+    shot === "before"
+      ? t("hack.ba.beforeAlt")
+      : shot === "after"
+        ? t("hack.ba.afterAlt")
+        : t("hack.platforms.alt");
   const shotLabel =
-    shot === "before" ? t("hack.ba.beforeLabel") : t("hack.ba.afterLabel");
+    shot === "before"
+      ? t("hack.ba.beforeLabel")
+      : shot === "after"
+        ? t("hack.ba.afterLabel")
+        : t("hack.platforms.label");
 
   return (
     <div
@@ -272,10 +284,26 @@ export function Hack2026Sheet() {
               {r("hack.title2")}
             </h1>
           </div>
-          <p className="standfirst">{r("hack.standfirst")}</p>
-          <a className="jump" href="#pre-work">
-            {t("hack.jump")} <span className="arr">&darr;</span>
-          </a>
+          <div className="masthead-aside">
+            <p className="standfirst">{r("hack.standfirst")}</p>
+            <div className="masthead-cta">
+              <a className="jump" href="#pre-work">
+                {t("hack.jump")} <span className="arr">&darr;</span>
+              </a>
+              <button
+                type="button"
+                className="shot-btn masthead-shot"
+                onClick={(e) => openShot("platforms", e.currentTarget)}
+                aria-label={t("hack.platforms.label")}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/vibe-code/hack2026-platforms.png"
+                  alt={t("hack.platforms.alt")}
+                />
+              </button>
+            </div>
+          </div>
         </header>
 
         <div className="timeline" aria-hidden="true">

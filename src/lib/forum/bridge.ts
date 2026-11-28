@@ -699,9 +699,10 @@ export function buildForumBridgeScript(
     var slides = qsa(".slide");
     // Kairos / Vision Japan decks use .slide.cur + opacity, not .on + display.
     // .cur is often added only after the deck's first go() — so also sniff CSS
-    // text, otherwise viewers paint display:none and slides never appear to move.
+    // text / #stage, otherwise viewers paint display:none and slides never move.
     function detectUsesCur() {
       if (slides.some(function(s) { return s.classList.contains("cur"); })) return true;
+      if (document.getElementById("stage")) return true;
       try {
         var cssText = "";
         qsa("style").forEach(function(st) { cssText += st.textContent || ""; });
@@ -716,7 +717,9 @@ export function buildForumBridgeScript(
       for (var s = 0; s < slides.length; s++) {
         var on = s === i;
         var wasOn = slides[s].classList.contains("cur");
-        if (on !== wasOn) slides[s].classList.toggle("cur", on);
+        // Only mutate class when needed — avoids restarting CSS transitions
+        if (on && !wasOn) slides[s].classList.add("cur");
+        if (!on && wasOn) slides[s].classList.remove("cur");
         slides[s].classList.remove("push-in", "push-out");
         // Clear any prior display overrides from legacy sync
         slides[s].style.removeProperty("display");

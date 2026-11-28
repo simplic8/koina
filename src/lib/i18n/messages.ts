@@ -514,6 +514,8 @@ export type MessageKey =
   | "hack.title2"
   | "hack.standfirst"
   | "hack.jump"
+  | "hack.platforms.alt"
+  | "hack.platforms.label"
   | "hack.tl.brief"
   | "hack.tl.build"
   | "hack.tl.run"
@@ -1302,6 +1304,10 @@ const en: Dictionary = {
     "One prompt, one real app — logins, posts, upvotes and an admin view — live on the internet by the end of the hour. It's tight, so <b>do the pre-work before you sit down.</b>",
   "hack.jump":
     "Pre-work & setup links",
+  "hack.platforms.alt":
+    "Diagram of what managed platforms handle: Vercel builds and serves the Next.js app, Supabase runs managed Postgres, and Google App Engine as another option — with the #HACK stack of Next.js on Vercel and Postgres on Supabase.",
+  "hack.platforms.label":
+    "What managed platforms handle for you",
   "hack.tl.brief":
     "brief",
   "hack.tl.build":

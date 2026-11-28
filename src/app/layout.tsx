@@ -23,10 +23,10 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["500", "700"],
 });
 
+// Inter is a variable font — do not pass `weight` (breaks Turbopack font loader)
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
 });
 
 const ibmPlexMono = IBM_Plex_Mono({

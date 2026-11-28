@@ -178,6 +178,118 @@ function readDeckStateFromIframe(
   }
 }
 
+type DeckWindow = Window & {
+  __koinaForceGo?: (index: number, fromRemote?: boolean) => void;
+  __koinaApplying?: boolean;
+};
+
+/** Apply presenter state directly into the same-origin deck iframe. */
+function applySlideToIframe(
+  iframe: HTMLIFrameElement | null,
+  state: ForumPresenterState,
+): boolean {
+  try {
+    const doc = iframe?.contentDocument;
+    const win = iframe?.contentWindow as DeckWindow | null;
+    if (!doc?.body || typeof state.slideIndex !== "number") return false;
+
+    const slides = Array.from(doc.querySelectorAll<HTMLElement>(".slide"));
+    if (!slides.length) return false;
+
+    const i = Math.max(0, Math.min(slides.length - 1, state.slideIndex));
+    const usesCur =
+      slides.some((s) => s.classList.contains("cur")) ||
+      Boolean(doc.getElementById("stage"));
+
+    if (typeof win?.__koinaForceGo === "function") {
+      win.__koinaApplying = true;
+      try {
+        win.__koinaForceGo(i, true);
+      } finally {
+        window.setTimeout(() => {
+          if (win) win.__koinaApplying = false;
+        }, 80);
+      }
+    } else if (usesCur) {
+      slides.forEach((slide, idx) => {
+        const on = idx === i;
+        slide.classList.toggle("cur", on);
+        slide.classList.remove("push-in", "push-out");
+        slide.style.removeProperty("display");
+        if (on) {
+          slide.removeAttribute("aria-hidden");
+          try {
+            slide.inert = false;
+          } catch {
+            /* ignore */
+          }
+        } else {
+          slide.setAttribute("aria-hidden", "true");
+          try {
+            slide.inert = true;
+          } catch {
+            /* ignore */
+          }
+        }
+      });
+      const count = doc.querySelector("#count");
+      if (count) count.textContent = `${i + 1} / ${slides.length}`;
+      const ttl = doc.querySelector("#ttl");
+      if (ttl) ttl.textContent = slides[i]?.dataset.title || "";
+    } else {
+      slides.forEach((slide, idx) => {
+        const on = idx === i;
+        slide.classList.toggle("on", on);
+        slide.style.setProperty("display", on ? "flex" : "none", "important");
+      });
+      const pg = doc.querySelector("#pg") as HTMLInputElement | null;
+      if (pg) pg.value = String(i + 1);
+    }
+
+    if (typeof state.step === "number") {
+      const active = slides[i];
+      if (active) {
+        active.querySelectorAll("[data-step]").forEach((el) => {
+          const n = parseInt(el.getAttribute("data-step") || "0", 10) || 0;
+          const shouldPending = n > state.step!;
+          if (el.classList.contains("pending") !== shouldPending) {
+            el.classList.toggle("pending", shouldPending);
+          }
+        });
+      }
+    }
+
+    const lb = doc.querySelector("#lightbox, #lb") as HTMLElement | null;
+    if (lb && state.lightbox) {
+      if (!state.lightbox.open) {
+        lb.hidden = true;
+      } else if (typeof state.lightbox.index === "number") {
+        const group = state.lightbox.group;
+        const root = group
+          ? (doc.querySelector(
+              `.thumbs[data-group="${CSS.escape(group)}"]`,
+            ) as HTMLElement | null)
+          : (doc.querySelector(".thumbs") as HTMLElement | null);
+        const current = readDeckStateFromIframe(iframe);
+        const already =
+          current?.lightbox?.open &&
+          (current.lightbox.group || "") === (group || "") &&
+          current.lightbox.index === state.lightbox.index;
+        if (!already) {
+          const btn = root?.querySelectorAll(".thumb")[
+            state.lightbox.index
+          ] as HTMLElement | undefined;
+          if (btn && typeof btn.click === "function") btn.click();
+        }
+      }
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function ForumLive({ session, mode, isAdmin }: Props) {
   const router = useRouter();
   const { t } = useLocale();
@@ -329,8 +441,17 @@ export function ForumLive({ session, mode, isAdmin }: Props) {
   const pushToFrame = useCallback(
     (state: ForumPresenterState) => {
       if (!frameReadyRef.current) return;
-      // Single apply path — dual host+bridge applies caused slide transitions to fire twice
+      // Direct same-origin apply first (reliable). Bridge paintCurSlides no-ops
+      // class changes when already on the target, so the follow-up postMessage
+      // does not restart CSS transitions.
+      const applied = applySlideToIframe(iframeRef.current, state);
       postToFrame("force-slide", { ...state, force: true });
+      if (!applied) {
+        window.setTimeout(() => {
+          applySlideToIframe(iframeRef.current, state);
+          postToFrame("force-slide", { ...state, force: true });
+        }, 100);
+      }
     },
     [postToFrame],
   );
@@ -425,6 +546,8 @@ export function ForumLive({ session, mode, isAdmin }: Props) {
         force: opts?.bring || state.force,
         prompt: opts?.bring || state.prompt,
       };
+      const slideChanged =
+        next.slideIndex !== lastStateRef.current.slideIndex;
       lastStateRef.current = next;
       if (typeof next.slideIndex === "number") {
         setSlideNumber(next.slideIndex + 1);
@@ -435,7 +558,8 @@ export function ForumLive({ session, mode, isAdmin }: Props) {
         sendBroadcast(next, "bring-viewers");
         persistState(next, { immediate: true });
       } else {
-        persistState(next);
+        // Persist slide moves immediately so HTTP-poll viewers don't lag
+        persistState(next, { immediate: slideChanged || Boolean(next.force) });
       }
     },
     [persistState, sendBroadcast],
@@ -734,7 +858,7 @@ export function ForumLive({ session, mode, isAdmin }: Props) {
     return () => window.clearInterval(id);
   }, [broadcastState, mode, postToFrame]);
 
-  // Viewer: only re-assert when the deck visually drifted (avoid re-triggering transitions)
+  // Viewer: re-assert when the deck visually drifted from the last known presenter state
   useEffect(() => {
     if (mode !== "view") return;
     const id = window.setInterval(() => {
@@ -750,8 +874,9 @@ export function ForumLive({ session, mode, isAdmin }: Props) {
         (deck.lightbox?.group || "") !== (want.lightbox?.group || "") ||
         (deck.lightbox?.index ?? null) !== (want.lightbox?.index ?? null);
       if (!drifted) return;
+      applySlideToIframe(iframeRef.current, want);
       postToFrame("force-slide", { ...want, force: true });
-    }, 1000);
+    }, 500);
     return () => window.clearInterval(id);
   }, [mode, postToFrame]);
 
