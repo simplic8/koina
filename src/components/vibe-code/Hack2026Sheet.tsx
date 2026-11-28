@@ -290,18 +290,35 @@ export function Hack2026Sheet() {
               <a className="jump" href="#pre-work">
                 {t("hack.jump")} <span className="arr">&darr;</span>
               </a>
-              <button
-                type="button"
-                className="shot-btn masthead-shot"
-                onClick={(e) => openShot("platforms", e.currentTarget)}
-                aria-label={t("hack.platforms.label")}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/vibe-code/hack2026-platforms.png"
-                  alt={t("hack.platforms.alt")}
-                />
-              </button>
+              <div className="masthead-media">
+                <button
+                  type="button"
+                  className="shot-btn masthead-shot"
+                  onClick={(e) => openShot("platforms", e.currentTarget)}
+                  aria-label={t("hack.platforms.label")}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/vibe-code/hack2026-platforms.png"
+                    alt={t("hack.platforms.alt")}
+                  />
+                </button>
+                <a
+                  className="masthead-qr"
+                  href="https://koina.space/vibe-code-hack2026"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/vibe-code/hack2026-page-qr.png"
+                    alt={t("hack.qr.alt")}
+                    width={112}
+                    height={112}
+                  />
+                  <span>{t("hack.qr.label")}</span>
+                </a>
+              </div>
             </div>
           </div>
         </header>

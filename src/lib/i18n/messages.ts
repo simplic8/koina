@@ -516,6 +516,8 @@ export type MessageKey =
   | "hack.jump"
   | "hack.platforms.alt"
   | "hack.platforms.label"
+  | "hack.qr.alt"
+  | "hack.qr.label"
   | "hack.tl.brief"
   | "hack.tl.build"
   | "hack.tl.run"
@@ -1308,6 +1310,10 @@ const en: Dictionary = {
     "Diagram of what managed platforms handle: Vercel builds and serves the Next.js app, Supabase runs managed Postgres, and Google App Engine as another option — with the #HACK stack of Next.js on Vercel and Postgres on Supabase.",
   "hack.platforms.label":
     "What managed platforms handle for you",
+  "hack.qr.alt":
+    "QR code linking to koina.space/vibe-code-hack2026",
+  "hack.qr.label":
+    "Scan for this page",
   "hack.tl.brief":
     "brief",
   "hack.tl.build":
